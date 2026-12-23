@@ -1,0 +1,54 @@
+name: Submission from issue
+on:
+  issues:
+    types: [opened, edited]
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+jobs:
+  convert:
+    if: contains(github.event.issue.labels.*.name, 'submission')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install pyyaml
+      - name: Build submission
+        id: build
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_USER: ${{ github.event.issue.user.login }}
+        run: echo "sid=$(python scripts/issue_to_submission.py)" >> "$GITHUB_OUTPUT"
+      - name: Evaluate
+        id: eval
+        continue-on-error: true
+        run: python scripts/evaluate.py submissions/${{ steps.build.outputs.sid }}
+      - name: Open pull request for moderation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SID: ${{ steps.build.outputs.sid }}
+          N: ${{ github.event.issue.number }}
+        run: |
+          git config user.name "logicalchaos-bot"; git config user.email "actions@users.noreply.github.com"
+          git checkout -B "submission/$SID"
+          git add "submissions/$SID"
+          git commit -m "Add $SID (from #$N)" || echo "no change"
+          git push -f origin "submission/$SID"
+          gh pr view "submission/$SID" >/dev/null 2>&1 || \
+            gh pr create --head "submission/$SID" --base main --title "New system: $SID" \
+              --body "Submitted via #$N. Closes #$N. Automatic evaluation below; a maintainer moderates before merge."
+      - name: Report on the issue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const r = JSON.parse(require('fs').readFileSync('results/${{ steps.build.outputs.sid }}.json'));
+            const ok = r.status === 'passed';
+            let b = `### Automatic evaluation: ${ok ? '✅ passed' : '❌ needs changes'}\n\n`;
+            if (ok) b += `| Gates (est.) | Gates/bit | Multipliers | λ max | Bit-flip step |\n|---|---|---|---|---|\n| ${r.gates_est} | ${r.gates_per_bit} | ${r.multipliers} | ${r.lyapunov} | ${r.bitflip_step} |\n\n` +
+              `Encoded with ${r.word_bits}-bit words, ${r.frac_bits} fraction bits${r.dt ? `, dt = ${r.dt}` : ''}, initial ${JSON.stringify(r.initial)}` +
+              (r.auto_settings.length ? ` (chosen automatically: ${r.auto_settings.join(', ')})` : '') + `.\n\nA pull request is open; a maintainer will review it.`;
+            else b += `${r.reason}\n\nEdit the issue to fix it — the evaluation re-runs automatically.`;
+            await github.rest.issues.createComment({...context.repo, issue_number: context.issue.number, body: b});

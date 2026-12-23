@@ -1,5 +1,15 @@
 # Submitting a chaotic system
 
+## The easy way (no git needed)
+Open a **[Submit a chaotic system](../../issues/new?template=submit-system.yml)** issue and paste your
+equations, e.g. `dx/dt = -y - z` or `x[n+1] = 1 - 1.4*x[n]^2 + y[n]`, with parameter values.
+That's all. The bot encodes the system in logic gates with our default scheme (32-bit fixed point,
+fraction bits fitted to the attractor, forward Euler with dt = 2^-7 for flows), evaluates it, comments
+the results and opens a pull request for a maintainer to approve. You may optionally set the initial
+condition, word length, fraction bits or dt, or paste your own netlist.
+
+## The full way (pull request)
+
 1. **Fork** this repository.
 2. Create `submissions/<id>/system.yaml` from `submissions/TEMPLATE.yaml`.
    Optionally add a netlist (`net.v` or `net.blif`) and FPGA results under the same folder.

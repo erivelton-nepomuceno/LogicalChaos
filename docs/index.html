@@ -74,8 +74,8 @@ footer a{color:var(--band-ink)}
 <div class="wrap"><table><thead><tr id="hdr"></tr></thead><tbody id="rows"></tbody></table></div>
 <p class="notes" id="gen"></p>
 <section class="how" id="how">
- <div class="step"><span class="k">01</span><b>Fork &amp; add</b>Fork the repo and add <code>submissions/&lt;id&gt;/system.yaml</code> following the template.</div>
- <div class="step"><span class="k">02</span><b>Automatic evaluation</b>Your pull request runs the evaluator. The bot comments with the gate count, Lyapunov exponent and bit-flip step.</div>
+ <div class="step"><span class="k">01</span><b>Paste your equations</b>Open a <a id="issueLink" href="#">submission form</a> and write <code>dx/dt = …</code> or <code>x[n+1] = …</code> with parameter values. No git needed; advanced settings are optional.</div>
+ <div class="step"><span class="k">02</span><b>Encoded &amp; evaluated</b>The bot encodes the system in logic gates, checks boundedness, Lyapunov exponent and bit-flip divergence, and comments the gate count.</div>
  <div class="step"><span class="k">03</span><b>Moderation</b>A maintainer checks novelty, references and the parameters, then approves and merges.</div>
  <div class="step"><span class="k">04</span><b>Published</b>On merge the leaderboard rebuilds and your system appears here.</div>
 </section>
@@ -91,7 +91,7 @@ const cols = [
  ["State bits","state_bits",1], ["λ max","lyapunov",1], ["Bit-flip step","bitflip_step",1]];
 let rows=[], sortKey="gates_per_bit", dir=1, fam=null;
 const $=id=>document.getElementById(id);
-$("repo").href=REPO; $("submitBtn").href=REPO+"/blob/main/CONTRIBUTING.md";
+$("repo").href=REPO; $("submitBtn").href=REPO+"/issues/new?template=submit-system.yml"; $("issueLink").href=$("submitBtn").href;
 function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function init(d){
  rows=d.systems; rows.forEach((r,i)=>r._rank=i+1);

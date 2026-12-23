@@ -20,10 +20,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 ALLOWED_NODES = (ast.Expression, ast.BinOp, ast.UnaryOp, ast.Name, ast.Load,
                  ast.Constant, ast.Add, ast.Sub, ast.Mult, ast.Div, ast.USub,
                  ast.UAdd, ast.Call, ast.IfExp, ast.Compare, ast.Lt, ast.Gt,
-                 ast.LtE, ast.GtE)
+                 ast.LtE, ast.GtE, ast.Pow)
 ALLOWED_FUNCS = {"abs": abs, "min": min, "max": max}
-REQUIRED = ["name", "author", "kind", "state", "equations", "initial",
-            "word_bits", "frac_bits"]
+REQUIRED = ["name", "equations"]   # everything else has a default (see normalise)
 
 
 class Reject(Exception):
@@ -31,6 +30,94 @@ class Reject(Exception):
 
 
 # ---------------------------------------------------------------- schema
+import re
+FLOW_LHS = [r"^d\s*(\w+)\s*/\s*dt$", r"^(\w+)\s*'$", r"^(\w+)\s*\u0307$", r"^(\w+)_?dot$"]
+MAP_LHS = [r"^(\w+)\s*[\[\(]\s*[nk]\s*\+\s*1\s*[\]\)]$", r"^(\w+)_\{?[nk]\+1\}?$", r"^(\w+)\s*\+$", r"^(\w+)\s*next$"]
+
+
+def parse_equations(text):
+    """Turn free text such as 'dx/dt = s*(y-x)' or 'x[n+1] = r*x[n]*(1-x[n])'
+    (one per line; lines like 'a = 1.4' are parameters) into (kind, state,
+    equations, params)."""
+    lines = text if isinstance(text, list) else str(text).replace(";", "\n").splitlines()
+    kind, state, eqs, params = None, [], {}, {}
+    for line in lines:
+        line = str(line).split("#")[0].strip().rstrip(",")
+        if not line or "=" not in line:
+            continue
+        lhs, rhs = (t.strip() for t in line.split("=", 1))
+        lhs = lhs.replace("\u2032", "'").replace(" ", "")
+        hit = None
+        for pat, k in [(q, "flow") for q in FLOW_LHS] + [(q, "map") for q in MAP_LHS]:
+            m = re.match(pat, lhs)
+            if m:
+                hit = (m.group(1), k); break
+        if hit is None:
+            try:
+                params[lhs] = float(eval(rhs.replace("^", "**"), {"__builtins__": {}}, dict(params)))
+                continue
+            except Exception:
+                raise Reject(f"cannot read line '{line}': write dx/dt = ... for a flow, "
+                             "x[n+1] = ... for a map, or a = 1.4 for a parameter")
+        v, k = hit
+        if kind and k != kind:
+            raise Reject("mix of differential and difference equations")
+        kind = k
+        rhs = re.sub(r"(\w+)\s*[\[\(]\s*[nk]\s*[\]\)]", r"\1", rhs)   # x[n], x(n) -> x
+        rhs = re.sub(r"(\w+)_\{?[nk]\}?", r"\1", rhs)                       # x_n -> x
+        rhs = rhs.replace("^", "**").replace("\u00b7", "*").replace("|", " abs_bar ")
+        rhs = re.sub(r"abs_bar(.*?)abs_bar", r"abs(\1)", rhs)
+        state.append(v); eqs[v] = rhs
+    if not eqs:
+        raise Reject("no equations found")
+    return kind, state, eqs, params
+
+
+def normalise(spec):
+    """Fill every optional field so that a submission can be just a name and equations."""
+    eq = spec["equations"]
+    if isinstance(eq, dict):          # detailed form: {x: rhs, ...}
+        spec.setdefault("state", list(eq))
+        if "kind" not in spec:
+            raise Reject("with equations as a mapping, give kind: map or flow (or write dx/dt = ... lines)")
+    else:
+        kind, state, eqs, params = parse_equations(eq)
+        spec["kind"], spec["state"], spec["equations"] = spec.get("kind", kind), state, eqs
+        spec["params"] = {**params, **(spec.get("params") or {})}
+    spec.setdefault("author", "anonymous")
+    spec.setdefault("family", "flow" if spec["kind"] == "flow" else "map")
+    spec.setdefault("word_bits", 32)
+    if spec["kind"] == "flow":
+        spec.setdefault("dt", 2 ** -7)
+    spec["_auto"] = [k for k in ("initial", "frac_bits") if k not in spec]
+    return spec
+
+
+def auto_fill(spec, params, trees):
+    """Choose an initial condition that stays bounded and the fraction bits that fit it."""
+    step = make_step(spec, params, trees)
+    m = len(spec["state"])
+    tries = [spec["initial"]] if "initial" in spec else \
+        [[0.1 + 0.01 * i for i in range(m)], [0.5] * m, [1.0] * m, [-0.3 + 0.2 * i for i in range(m)]]
+    for x0 in tries:
+        x, peak, ok = [float(v) for v in x0], 0.0, True
+        try:
+            for _ in range(5000):
+                x = step(x)
+                peak = max(peak, max(abs(v) for v in x))
+                if not math.isfinite(peak) or peak > 1e6:
+                    ok = False; break
+        except (OverflowError, ZeroDivisionError, ValueError):
+            ok = False
+        if ok:
+            spec["initial"] = [float(v) for v in x0]
+            ib = max(1, math.ceil(math.log2(2 * peak + 1))) + 1      # integer bits incl. sign + headroom
+            spec.setdefault("frac_bits", int(spec["word_bits"]) - ib - 1)
+            spec.setdefault("bound", 2 ** ib)
+            return
+    raise Reject("could not find an initial condition with a bounded orbit; please give initial: [...]")
+
+
 def load(path):
     spec = yaml.safe_load(path.read_text())
     if not isinstance(spec, dict):
@@ -38,6 +125,7 @@ def load(path):
     missing = [k for k in REQUIRED if k not in spec]
     if missing:
         raise Reject(f"missing fields: {missing}")
+    spec = normalise(spec)
     if spec["kind"] not in ("map", "flow"):
         raise Reject("kind must be 'map' or 'flow'")
     state = spec["state"]
@@ -45,11 +133,8 @@ def load(path):
         raise Reject("state must list 1-6 variable names")
     if set(spec["equations"]) != set(state):
         raise Reject("equations must give exactly one update per state variable")
-    if len(spec["initial"]) != len(state):
+    if "initial" in spec and len(spec["initial"]) != len(state):
         raise Reject("initial must have one value per state variable")
-    n, f = int(spec["word_bits"]), int(spec["frac_bits"])
-    if not (8 <= n <= 64 and 0 < f < n):
-        raise Reject("need 8 <= word_bits <= 64 and 0 < frac_bits < word_bits")
     if spec["kind"] == "flow":
         dt = spec.get("dt")
         if dt is None or dt <= 0:
@@ -72,7 +157,15 @@ def load(path):
                 raise Reject(f"equation for {v}: unknown name '{node.id}'")
             if isinstance(node, ast.Constant) and not isinstance(node.value, (int, float)):
                 raise Reject(f"equation for {v}: only numeric constants")
+            if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Pow) and not (
+                    isinstance(node.right, ast.Constant) and node.right.value in (2, 3, 4, 5)):
+                raise Reject(f"equation for {v}: powers must be x^2 ... x^5")
         trees[v] = tree
+    if spec.get("_auto") or "frac_bits" not in spec:
+        auto_fill(spec, params, trees)
+    n, f = int(spec["word_bits"]), int(spec["frac_bits"])
+    if not (8 <= n <= 64 and 0 < f < n):
+        raise Reject("need 8 <= word_bits <= 64 and 0 < frac_bits < word_bits")
     return spec, params, trees
 
 
@@ -184,6 +277,8 @@ def gates(node, params, n, f):
                     k = csd_digits(const_val(a, params), f)
                     return g + 5 * n * max(k - 1, 0), m
             return g + 6 * n * n, m + 1
+        if isinstance(node.op, ast.Pow):
+            return gl + 6 * n * n * (node.right.value - 1), ml + node.right.value - 1
         if isinstance(node.op, ast.Div):
             if is_const(node.right, params):
                 c = const_val(node.right, params)
@@ -202,7 +297,8 @@ def evaluate(sub_dir):
         spec, params, trees = load(sub_dir / "system.yaml")
         res.update({k: spec.get(k) for k in ("name", "author", "kind", "state",
                     "equations", "params", "initial", "word_bits", "frac_bits",
-                    "dt", "reference", "description", "fpga", "family")})
+                    "dt", "reference", "description", "fpga", "family", "_auto")})
+        res["auto_settings"] = res.pop("_auto") or []
         res["checks"]["schema"] = True
         n, f = int(spec["word_bits"]), int(spec["frac_bits"])
         step = make_step(spec, params, trees)

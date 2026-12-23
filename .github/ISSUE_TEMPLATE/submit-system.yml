@@ -1,0 +1,42 @@
+name: Submit a chaotic system
+description: Paste your equations. Everything else is optional — we encode it in logic gates for you.
+title: "[system] "
+labels: [submission]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write one equation per line, plus parameter values. Examples:
+        ```
+        dx/dt = s*(y - x)          x[n+1] = 1 - a*x[n]^2 + y[n]
+        dy/dt = x*(r - z) - y      y[n+1] = b*x[n]
+        dz/dt = x*y - b*z          a = 1.4; b = 0.3
+        s = 10; r = 28; b = 8/3
+        ```
+        Use `*` for products, `^` for powers, `abs(x)` or `|x|`, `min`, `max`.
+  - type: input
+    id: name
+    attributes: {label: System name}
+    validations: {required: true}
+  - type: textarea
+    id: equations
+    attributes: {label: Equations, description: "Differential (dx/dt = …) or discrete (x[n+1] = …)", render: text}
+    validations: {required: true}
+  - type: input
+    id: author
+    attributes: {label: Author and affiliation (optional)}
+  - type: input
+    id: reference
+    attributes: {label: Reference / DOI (optional)}
+  - type: textarea
+    id: options
+    attributes:
+      label: Advanced settings (optional)
+      description: "Any of: initial: [0.1, 0, 0] · word_bits: 32 · frac_bits: 24 · dt: 0.0078125 · bound: 50"
+      render: yaml
+  - type: textarea
+    id: netlist
+    attributes:
+      label: Your own gate netlist (optional)
+      description: Paste Verilog or BLIF if you already built the gates; otherwise leave empty and we encode it.
+      render: verilog
