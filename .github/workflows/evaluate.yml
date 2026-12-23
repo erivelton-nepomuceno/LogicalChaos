@@ -1,0 +1,49 @@
+name: Evaluate submission
+on:
+  pull_request:
+    paths: ["submissions/**"]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install pyyaml
+      - name: Find changed submissions
+        id: changed
+        run: |
+          dirs=$(git diff --name-only origin/${{ github.base_ref }}...HEAD -- submissions \
+                 | cut -d/ -f1-2 | sort -u | while read d; do [ -d "$d" ] && echo "$d"; done | tr '\n' ' ')
+          echo "dirs=$dirs" >> "$GITHUB_OUTPUT"
+      - name: Guard - submissions may only touch submissions/
+        run: |
+          other=$(git diff --name-only origin/${{ github.base_ref }}...HEAD | grep -v '^submissions/' || true)
+          if [ -n "$other" ] && [ "${{ github.event.pull_request.author_association }}" != "OWNER" ] \
+             && [ "${{ github.event.pull_request.author_association }}" != "MEMBER" ]; then
+            echo "::error::Submission PRs may only change files under submissions/: $other"; exit 1; fi
+      - name: Run evaluator
+        id: eval
+        continue-on-error: true
+        run: python scripts/evaluate.py ${{ steps.changed.outputs.dirs }} | tee eval.txt
+      - name: Report
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            let body = '### LogicalChaos evaluation\n\n| System | Status | Gates | Gates/bit | λ max | Bit-flip step | Note |\n|---|---|---|---|---|---|---|\n';
+            for (const f of fs.readdirSync('results')) {
+              const r = JSON.parse(fs.readFileSync('results/' + f));
+              body += `| ${r.name ?? r.id} | ${r.status === 'passed' ? '✅ passed' : '❌ rejected'} | ${r.gates_est ?? '–'} | ${r.gates_per_bit ?? '–'} | ${r.lyapunov ?? '–'} | ${r.bitflip_step ?? '–'} | ${r.reason ?? ''} |\n`;
+            }
+            body += '\nAutomatic checks only. A maintainer will review novelty, references and parameters before merging.';
+            await github.rest.issues.createComment({...context.repo, issue_number: context.issue.number, body});
+            const ok = '${{ steps.eval.outcome }}' === 'success';
+            await github.rest.issues.addLabels({...context.repo, issue_number: context.issue.number,
+              labels: [ok ? 'evaluation-passed' : 'evaluation-failed']});
+      - if: steps.eval.outcome != 'success'
+        run: exit 1

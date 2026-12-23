@@ -1,0 +1,17 @@
+name: Sprott PWL jerk
+family: piecewise-linear flow
+author: LogicalChaos maintainers
+kind: flow
+state: [x, y, z]
+params: {A: 0.625}
+equations:
+  x: y
+  y: z
+  z: -A*z - y + abs(x) - 1
+initial: [0.1, 0.0, 0.0]
+dt: 0.03125
+word_bits: 32
+frac_bits: 24
+test_steps: 40000
+reference: Sprott, Phys. Lett. A 228 (1997)
+description: All nonlinearity from |x|.

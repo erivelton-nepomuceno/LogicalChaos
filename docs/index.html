@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logical Chaos — Open Benchmark</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e3f1e8;--grid:rgba(33,145,95,.30);--surface:#f6fbf8;--ink:#12343B;--muted:#4a6062;--rule:#bfd8cb;--accent:#0B6E4F;--accent-soft:#d3ecdf;
+ --copper:#F2B134;--copper-ink:#8a5b00;--band:#12343B;--band-ink:#fff;--band-muted:#b9d0ca;
+ --f-disp:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--f-body:"Barlow",system-ui,sans-serif;--f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#12343B;--grid:rgba(76,201,133,.16);--surface:#0f2c32;--ink:#e6f0ec;--muted:#93aeaa;--rule:#285159;--accent:#4CC985;--accent-soft:#17463f;--copper-ink:#F2B134;--band:#0b2429}}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:15.5px/1.5 var(--f-body);background:var(--bg) radial-gradient(var(--grid) 1px,transparent 1.2px) 0 0/18px 18px}
+.mast{background:var(--band);color:var(--band-ink);border-bottom:3px solid var(--copper)}
+.in{max-width:1240px;margin:0 auto;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.wm .n{font:700 34px/1 "Helvetica Neue",Arial,sans-serif}.wm .n i{font-style:normal;color:#4CC985}
+.wm .s{font-size:13px;color:#e8f1ee}
+.mast a.btn{color:var(--band-ink);border:1px solid var(--copper);padding:8px 14px;text-decoration:none;font:600 14px var(--f-disp);letter-spacing:.08em;text-transform:uppercase}
+.mast a.btn:hover{background:var(--copper);color:var(--band)}
+main{max-width:1240px;margin:0 auto;padding:28px 20px 48px}
+h1{font:700 clamp(30px,4.4vw,46px)/1.02 var(--f-disp);text-transform:uppercase;letter-spacing:.03em;margin:0 0 10px}
+h1::after{content:"";display:block;width:150px;height:3px;margin-top:12px;background:var(--copper)}
+.lead{color:var(--muted);max-width:78ch;margin:0 0 20px}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 20px}
+.stat{background:var(--surface);border:1px solid var(--rule);border-top:3px solid var(--copper);padding:10px 16px;min-width:160px}
+.stat b{display:block;font:600 28px var(--f-mono)}.stat span{font:600 12px var(--f-disp);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:12px}
+input[type=search]{font:inherit;padding:8px 12px;border:1px solid var(--rule);background:var(--surface);color:var(--ink);min-width:220px;border-radius:2px}
+.chip{font:600 13px/1 var(--f-disp);letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--rule);background:var(--surface);color:var(--ink);padding:7px 10px;cursor:pointer;border-radius:2px}
+.chip[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 -3px 0 var(--copper)}
+.count{margin-left:auto;color:var(--muted);font-size:13px}
+.wrap{overflow:auto;border:1px solid var(--rule);background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:900px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:nth-child(-n+4),td:nth-child(-n+4){text-align:left}
+thead th{position:sticky;top:0;background:var(--surface);border-bottom:2px solid var(--copper)}
+th button{all:unset;cursor:pointer;font:600 13.5px var(--f-disp);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+th[aria-sort] button{color:var(--ink)}
+td{font:13px var(--f-mono)}td:nth-child(2),td:nth-child(3),td:nth-child(4){font:14.5px var(--f-body)}
+tbody tr:hover td{background:var(--accent-soft)}
+button.nm{all:unset;cursor:pointer;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px}
+button.nm:hover{color:var(--accent)}
+.bar{display:inline-block;height:8px;background:var(--accent);vertical-align:middle;margin-left:8px}
+dialog{border:1px solid var(--rule);border-top:3px solid var(--copper);background:var(--surface);color:var(--ink);padding:0;max-width:min(680px,94vw);width:100%}
+dialog::backdrop{background:rgba(10,20,28,.45)}
+.hd{display:flex;justify-content:space-between;padding:18px 20px 6px}.hd h2{font:700 26px/1.1 var(--f-disp);text-transform:uppercase;margin:0}
+.x{all:unset;cursor:pointer;font-size:22px;color:var(--muted)}
+.bd{padding:0 20px 18px;max-height:74vh;overflow:auto}
+.bd dl{display:grid;grid-template-columns:150px 1fr;gap:6px 14px}.bd dt{color:var(--muted);font-size:13px}.bd dd{margin:0}
+.bd h3{font:600 15px var(--f-disp);letter-spacing:.08em;text-transform:uppercase;color:var(--copper-ink);margin:14px 0 6px}
+.eq{font:14px var(--f-mono);background:var(--accent-soft);padding:8px 10px;white-space:pre-wrap}
+canvas{width:100%;aspect-ratio:4/3;display:block;border:1px solid var(--rule);background:var(--bg)}
+section.how{margin-top:28px;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.step{background:var(--surface);border:1px solid var(--rule);padding:14px}
+.step b{font:700 18px var(--f-disp);text-transform:uppercase;letter-spacing:.05em;display:block;margin-bottom:4px}
+.step .k{font:600 12px var(--f-mono);color:var(--copper-ink)}
+.notes{color:var(--muted);font-size:13px;max-width:90ch;margin-top:18px}
+footer{border-top:3px solid var(--copper);background:var(--band);color:var(--band-muted);font-size:13px}
+footer a{color:var(--band-ink)}
+</style></head><body>
+<header class="mast"><div class="in">
+ <div class="wm"><div class="n">Logical<i>Chaos</i></div><div class="s">Open benchmark of chaotic systems as Boolean gate networks</div></div>
+ <a class="btn" id="submitBtn" href="#how">Submit a system</a>
+</div></header>
+<main>
+<h1>Community chaos benchmark</h1>
+<p class="lead">Every chaotic system here was submitted by the community, evaluated automatically (boundedness, positive Lyapunov exponent, single-bit divergence in the n-bit fixed-point model, gate-count estimate) and approved by a maintainer before publication. Click a name to see its equations and attractor.</p>
+<div class="stats" id="stats"></div>
+<div class="controls">
+ <input type="search" id="q" placeholder="Search systems or authors" aria-label="Search">
+ <div id="chips" role="group" aria-label="Family"></div>
+ <span class="count" id="count"></span>
+</div>
+<div class="wrap"><table><thead><tr id="hdr"></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="notes" id="gen"></p>
+<section class="how" id="how">
+ <div class="step"><span class="k">01</span><b>Fork &amp; add</b>Fork the repo and add <code>submissions/&lt;id&gt;/system.yaml</code> following the template.</div>
+ <div class="step"><span class="k">02</span><b>Automatic evaluation</b>Your pull request runs the evaluator. The bot comments with the gate count, Lyapunov exponent and bit-flip step.</div>
+ <div class="step"><span class="k">03</span><b>Moderation</b>A maintainer checks novelty, references and the parameters, then approves and merges.</div>
+ <div class="step"><span class="k">04</span><b>Published</b>On merge the leaderboard rebuilds and your system appears here.</div>
+</section>
+</main>
+<footer><div class="in"><span>Gate counts are estimates from the expression tree (adder 5n, multiplier 6n², constants by CSD shift-and-add). Exact netlists via the logicalchaos tool.</span><a id="repo" href="#">Source on GitHub</a></div></footer>
+<dialog id="prof"><div class="hd"><h2 id="pt"></h2><button class="x" onclick="prof.close()" aria-label="Close">×</button></div><div class="bd" id="pb"></div></dialog>
+<script>
+const REPO = "https://github.com/erivelton-nepomuceno/LogicalChaos";
+const DATA = window.LC_DATA || null;
+const cols = [
+ ["#", r=>r._rank, 0], ["System","name",0], ["Family","family",0], ["Author","author",0],
+ ["Gates","gates_est",1], ["Gates/bit","gates_per_bit",1], ["Mults","multipliers",1],
+ ["State bits","state_bits",1], ["λ max","lyapunov",1], ["Bit-flip step","bitflip_step",1]];
+let rows=[], sortKey="gates_per_bit", dir=1, fam=null;
+const $=id=>document.getElementById(id);
+$("repo").href=REPO; $("submitBtn").href=REPO+"/blob/main/CONTRIBUTING.md";
+function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function init(d){
+ rows=d.systems; rows.forEach((r,i)=>r._rank=i+1);
+ $("gen").textContent="Last rebuilt "+d.generated+".";
+ const best=rows[0];
+ $("stats").innerHTML=[["Systems",rows.length],["Lowest gates/bit",best?best.gates_per_bit:"–"],["Contributors",new Set(rows.map(r=>r.author)).size]]
+  .map(([k,v])=>`<div class="stat"><b>${esc(v)}</b><span>${k}</span></div>`).join("");
+ const fams=[...new Set(rows.map(r=>r.family||"other"))];
+ $("chips").innerHTML=["All",...fams].map(f=>`<button class="chip" aria-pressed="${f==="All"}" data-f="${esc(f)}">${esc(f)}</button>`).join("");
+ $("chips").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;fam=b.dataset.f==="All"?null:b.dataset.f;
+  [...$("chips").children].forEach(c=>c.setAttribute("aria-pressed",c===b));draw()};
+ $("hdr").innerHTML=cols.map(([l,k],i)=>`<th data-i="${i}"><button>${l}</button></th>`).join("");
+ $("hdr").onclick=e=>{const th=e.target.closest("th");if(!th)return;const k=cols[th.dataset.i][1];
+  if(typeof k!=="string")return; dir=sortKey===k?-dir:1; sortKey=k; draw()};
+ $("q").oninput=draw; draw();
+}
+function draw(){
+ const q=$("q").value.toLowerCase();
+ let v=rows.filter(r=>(!fam||(r.family||"other")===fam)&&(!q||(r.name+" "+r.author).toLowerCase().includes(q)));
+ v.sort((a,b)=>{const x=a[sortKey],y=b[sortKey];return (typeof x==="number"?x-y:String(x).localeCompare(y))*dir});
+ const maxg=Math.max(...rows.map(r=>r.gates_per_bit));
+ [...$("hdr").children].forEach((th,i)=>cols[i][1]===sortKey?th.setAttribute("aria-sort",dir>0?"ascending":"descending"):th.removeAttribute("aria-sort"));
+ $("rows").innerHTML=v.map(r=>`<tr><td>${r._rank}</td><td><button class="nm" data-id="${esc(r.id)}">${esc(r.name)}</button></td><td>${esc(r.family)}</td><td>${esc(r.author)}</td>
+  <td>${r.gates_est.toLocaleString()}</td><td>${r.gates_per_bit}<span class="bar" style="width:${Math.max(2,60*Math.log1p(r.gates_per_bit)/Math.log1p(maxg))}px"></span></td>
+  <td>${r.multipliers}</td><td>${r.state_bits}</td><td>${r.lyapunov}</td><td>${r.bitflip_step??"–"}</td></tr>`).join("");
+ $("count").textContent=`${v.length} of ${rows.length} systems`;
+}
+$("rows").onclick=e=>{const b=e.target.closest(".nm");if(!b)return;show(rows.find(r=>r.id===b.dataset.id))};
+function show(r){
+ $("pt").textContent=r.name;
+ const eqs=r.state.map(s=>`${s}${r.kind==="flow"?"̇":"′"} = ${r.equations[s]}`).join("\n");
+ const pars=Object.entries(r.params||{}).map(([k,v])=>`${k} = ${v}`).join(", ");
+ $("pb").innerHTML=`<div class="eq">${esc(eqs)}</div>
+ <dl><dt>Parameters</dt><dd>${esc(pars)||"–"}</dd><dt>Kind</dt><dd>${r.kind}${r.dt?` (Euler, dt = ${r.dt})`:""}</dd>
+ <dt>Word / fraction</dt><dd>${r.word_bits} / ${r.frac_bits} bits</dd><dt>Initial</dt><dd>${esc(r.initial.join(", "))}</dd>
+ <dt>Gates (est.)</dt><dd>${r.gates_est.toLocaleString()} (${r.gates_per_bit}/bit, ${r.multipliers} multipliers)</dd>
+ <dt>λ max</dt><dd>${r.lyapunov}</dd><dt>Bit-flip</dt><dd>diverges at step ${r.bitflip_step} (bit ${r.bitflip_bit})</dd>
+ <dt>Author</dt><dd>${esc(r.author)}</dd><dt>Reference</dt><dd>${esc(r.reference)||"–"}</dd></dl>
+ <p>${esc(r.description||"")}</p>${r.fpga?`<h3>FPGA</h3><div class="eq">${esc(JSON.stringify(r.fpga,null,1))}</div>`:""}
+ <h3>Attractor</h3><canvas id="cv" width="640" height="480"></canvas>
+ <p><a href="${REPO}/tree/main/submissions/${encodeURIComponent(r.id)}">Submission files</a></p>`;
+ prof.showModal(); plot(r.orbit);
+}
+function plot(o){
+ const c=$("cv"),g=c.getContext("2d"),W=c.width,H=c.height,p=24;
+ const xs=o.map(a=>a[0]),ys=o.map(a=>a[1]);
+ const [x0,x1,y0,y1]=[Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)];
+ g.clearRect(0,0,W,H); g.fillStyle=getComputedStyle(document.body).getPropertyValue("--accent");
+ for(const [x,y] of o) g.fillRect(p+(x-x0)/(x1-x0||1)*(W-2*p), H-p-(y-y0)/(y1-y0||1)*(H-2*p), 1.6,1.6);
+}
+if(DATA) init(DATA); else fetch("data/systems.json").then(r=>r.json()).then(init);
+</script>
+</body></html>

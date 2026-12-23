@@ -1,0 +1,14 @@
+name: Henon map
+family: polynomial
+author: LogicalChaos maintainers
+kind: map
+state: [x, y]
+params: {a: 1.4, b: 0.3}
+equations:
+  x: 1 - a*x*x + y
+  y: b*x
+initial: [0.1, 0.1]
+word_bits: 32
+frac_bits: 28
+reference: Henon, Commun. Math. Phys. 50 (1976)
+description: Non-dyadic constants 1.4 and 0.3 cost CSD adders.

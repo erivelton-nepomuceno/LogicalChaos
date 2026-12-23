@@ -1,0 +1,13 @@
+name: Tent map (mu = 1.9375)
+family: piecewise-linear
+author: LogicalChaos maintainers
+kind: map
+state: [x]
+params: {mu: 1.9375}
+equations:
+  x: mu*min(x, 1 - x)
+initial: [0.1234]
+word_bits: 32
+frac_bits: 28
+reference: Classic
+description: Slope below 2 avoids the finite-precision collapse of the mu = 2 tent map.

@@ -1,0 +1,13 @@
+name: Logistic map
+family: polynomial
+author: LogicalChaos maintainers
+kind: map
+state: [x]
+params: {r: 3.96875}
+equations:
+  x: r*x*(1 - x)
+initial: [0.1]
+word_bits: 32
+frac_bits: 28
+reference: May, Nature 261 (1976)
+description: Quadratic map; one n x n multiplier, r = 3.96875 is dyadic (3 CSD digits).

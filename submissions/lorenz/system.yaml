@@ -1,0 +1,16 @@
+name: Lorenz system (Euler)
+family: polynomial flow
+author: LogicalChaos maintainers
+kind: flow
+state: [x, y, z]
+params: {s: 10, r: 28, b: 2.6666666667}
+equations:
+  x: s*(y - x)
+  y: x*(r - z) - y
+  z: x*y - b*z
+initial: [1.0, 1.0, 1.0]
+dt: 0.00390625
+word_bits: 32
+frac_bits: 24
+reference: Lorenz, J. Atmos. Sci. 20 (1963)
+description: Forward Euler, dt = 2^-8; two multipliers.

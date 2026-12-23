@@ -1,0 +1,14 @@
+name: Lozi map
+family: piecewise-linear
+author: LogicalChaos maintainers
+kind: map
+state: [x, y]
+params: {a: 1.75, b: 0.5}
+equations:
+  x: 1 - a*abs(x) + y
+  y: b*x
+initial: [0.1, 0.1]
+word_bits: 32
+frac_bits: 28
+reference: Lozi, J. Phys. Colloques 39 (1978)
+description: Multiplier-free; |x| as sign-XOR, constants as shifts.
